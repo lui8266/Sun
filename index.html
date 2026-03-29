@@ -1,0 +1,663 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="theme-color" content="#f2f2f7" />
+  <title>SunGuard</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link href="https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@300;400;600&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg: #f2f2f7;
+      --card: rgba(255,255,255,0.85);
+      --card-border: rgba(0,0,0,0.06);
+      --text-primary: #1c1c1e;
+      --text-secondary: #6e6e73;
+      --accent: #ff9f0a;
+      --accent-soft: rgba(255,159,10,0.15);
+      --danger: #ff3b30;
+      --safe: #34c759;
+      --blue: #007aff;
+      --radius: 20px;
+      --radius-sm: 12px;
+    }
+
+    body {
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg);
+      color: var(--text-primary);
+      min-height: 100vh;
+      padding: 0;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* ---- Layout ---- */
+    .app {
+      max-width: 430px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: env(safe-area-inset-top, 20px) 16px env(safe-area-inset-bottom, 30px);
+      gap: 14px;
+    }
+
+    /* ---- Header ---- */
+    .header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 4px 8px;
+    }
+    .header-title {
+      font-size: 34px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: var(--text-primary);
+    }
+    .header-title span { color: var(--accent); }
+    .header-sub {
+      font-size: 13px;
+      color: var(--text-secondary);
+      font-weight: 400;
+    }
+    .sun-icon {
+      width: 48px; height: 48px;
+      background: var(--accent-soft);
+      border-radius: 50%;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 24px;
+      animation: pulse 3s ease-in-out infinite;
+    }
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 1; }
+      50% { transform: scale(1.08); opacity: 0.85; }
+    }
+
+    /* ---- Cards ---- */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      border: 1px solid var(--card-border);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      padding: 18px 20px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04), 0 8px 24px rgba(0,0,0,0.04);
+    }
+    .card-title {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.6px;
+      text-transform: uppercase;
+      color: var(--text-secondary);
+      margin-bottom: 14px;
+    }
+
+    /* ---- UV Index Slider ---- */
+    .uv-display {
+      display: flex;
+      align-items: flex-end;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .uv-number {
+      font-size: 60px;
+      font-weight: 700;
+      letter-spacing: -2px;
+      line-height: 1;
+      transition: color 0.3s;
+    }
+    .uv-label {
+      font-size: 14px;
+      color: var(--text-secondary);
+      padding-bottom: 8px;
+      font-weight: 500;
+    }
+    .uv-bar {
+      height: 8px;
+      border-radius: 99px;
+      background: linear-gradient(to right, #34c759, #ffcc00, #ff9500, #ff3b30, #8b0000);
+      margin-bottom: 10px;
+      position: relative;
+    }
+    .uv-thumb {
+      width: 18px; height: 18px;
+      background: white;
+      border-radius: 50%;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+      position: absolute;
+      top: 50%; transform: translate(-50%, -50%);
+      transition: left 0.2s;
+      pointer-events: none;
+    }
+    input[type=range] {
+      width: 100%;
+      -webkit-appearance: none;
+      height: 8px;
+      border-radius: 99px;
+      background: transparent;
+      cursor: pointer;
+      margin-bottom: 4px;
+    }
+    input[type=range]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      width: 28px; height: 28px;
+      border-radius: 50%;
+      background: white;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.2);
+      cursor: pointer;
+      transition: transform 0.1s;
+    }
+    input[type=range]:active::-webkit-slider-thumb { transform: scale(1.15); }
+    .uv-scale-labels {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+
+    /* ---- Segment Controls (Apple style) ---- */
+    .segment {
+      background: rgba(118,118,128,0.12);
+      border-radius: 10px;
+      padding: 2px;
+      display: flex;
+      gap: 2px;
+    }
+    .seg-btn {
+      flex: 1;
+      border: none;
+      background: transparent;
+      border-radius: 8px;
+      padding: 8px 4px;
+      font-size: 14px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+    .seg-btn.active {
+      background: white;
+      color: var(--text-primary);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.12);
+    }
+
+    /* ---- Skin type selector ---- */
+    .skin-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+    }
+    .skin-btn {
+      border: 2px solid transparent;
+      border-radius: var(--radius-sm);
+      padding: 12px 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+      cursor: pointer;
+      transition: all 0.2s;
+      background: rgba(118,118,128,0.08);
+      font-family: inherit;
+    }
+    .skin-btn.active {
+      border-color: var(--blue);
+      background: rgba(0,122,255,0.08);
+    }
+    .skin-emoji { font-size: 24px; }
+    .skin-name { font-size: 11px; font-weight: 500; color: var(--text-secondary); text-align: center; line-height: 1.2; }
+    .skin-btn.active .skin-name { color: var(--blue); }
+
+    /* ---- Timer Display ---- */
+    .timer-card {
+      background: linear-gradient(135deg, #1c1c1e 0%, #2c2c2e 100%);
+      color: white;
+    }
+    .timer-card .card-title { color: rgba(255,255,255,0.5); }
+    .timer-ring-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      padding: 10px 0 4px;
+      gap: 6px;
+    }
+    .timer-ring {
+      position: relative;
+      width: 160px; height: 160px;
+    }
+    .timer-svg { transform: rotate(-90deg); }
+    .ring-bg { fill: none; stroke: rgba(255,255,255,0.08); stroke-width: 10; }
+    .ring-fill {
+      fill: none;
+      stroke-width: 10;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 1s linear, stroke 0.5s;
+    }
+    .timer-inner {
+      position: absolute;
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      text-align: center;
+    }
+    .timer-time {
+      font-size: 36px;
+      font-weight: 700;
+      letter-spacing: -1px;
+      line-height: 1;
+    }
+    .timer-sub { font-size: 12px; color: rgba(255,255,255,0.5); margin-top: 2px; }
+    .timer-info { font-size: 13px; color: rgba(255,255,255,0.6); text-align: center; }
+
+    /* ---- Action buttons ---- */
+    .btn-row { display: flex; gap: 10px; }
+    .btn {
+      flex: 1;
+      border: none;
+      border-radius: var(--radius-sm);
+      padding: 16px;
+      font-size: 15px;
+      font-weight: 600;
+      font-family: inherit;
+      cursor: pointer;
+      transition: all 0.15s;
+      display: flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-primary { background: var(--blue); color: white; }
+    .btn-secondary { background: rgba(118,118,128,0.12); color: var(--text-primary); }
+    .btn-accent { background: var(--accent); color: white; }
+    .btn-danger { background: var(--danger); color: white; }
+
+    /* ---- Info row ---- */
+    .info-row {
+      display: flex;
+      gap: 10px;
+    }
+    .info-chip {
+      flex: 1;
+      background: var(--card);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      padding: 14px 12px;
+      display: flex; flex-direction: column; gap: 4px;
+      box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+    }
+    .chip-label { font-size: 11px; color: var(--text-secondary); font-weight: 500; }
+    .chip-val { font-size: 20px; font-weight: 700; }
+
+    /* ---- Toast ---- */
+    .toast {
+      position: fixed;
+      bottom: 30px; left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      background: #1c1c1e;
+      color: white;
+      padding: 14px 22px;
+      border-radius: 99px;
+      font-size: 14px;
+      font-weight: 500;
+      white-space: nowrap;
+      transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+      z-index: 100;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); }
+
+    /* ---- Alarm banner ---- */
+    .alarm-banner {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0,0,0,0.5);
+      z-index: 200;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .alarm-banner.show { display: flex; }
+    .alarm-card {
+      background: white;
+      border-radius: 28px;
+      padding: 32px 28px;
+      text-align: center;
+      max-width: 320px;
+      width: 100%;
+      box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+      animation: pop 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    @keyframes pop {
+      from { transform: scale(0.8); opacity: 0; }
+      to   { transform: scale(1); opacity: 1; }
+    }
+    .alarm-icon { font-size: 56px; margin-bottom: 12px; animation: shake 0.5s ease infinite; }
+    @keyframes shake {
+      0%,100% { transform: rotate(0); }
+      25% { transform: rotate(-8deg); }
+      75% { transform: rotate(8deg); }
+    }
+    .alarm-title { font-size: 22px; font-weight: 700; margin-bottom: 6px; }
+    .alarm-sub { font-size: 14px; color: var(--text-secondary); margin-bottom: 24px; line-height: 1.4; }
+
+    .uv-risk { font-size: 13px; font-weight: 600; margin-top: -8px; margin-bottom: 12px; }
+  </style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div>
+      <div class="header-title">Sun<span>Guard</span></div>
+      <div class="header-sub">Sonnenschutz-Erinnerung</div>
+    </div>
+    <div class="sun-icon">☀️</div>
+  </div>
+
+  <!-- UV Index -->
+  <div class="card">
+    <div class="card-title">UV-Index</div>
+    <div class="uv-display">
+      <div class="uv-number" id="uvNumber">5</div>
+      <div class="uv-label" id="uvLabel">Mittel</div>
+    </div>
+    <div class="uv-risk" id="uvRisk" style="color: #ff9500;">⚠️ Schutz empfohlen</div>
+    <div class="uv-bar">
+      <div class="uv-thumb" id="uvThumb" style="left: 40%"></div>
+    </div>
+    <input type="range" id="uvSlider" min="1" max="11" value="5" />
+    <div class="uv-scale-labels">
+      <span>1 Niedrig</span>
+      <span>5 Mittel</span>
+      <span>8 Hoch</span>
+      <span>11+ Extrem</span>
+    </div>
+  </div>
+
+  <!-- Info chips -->
+  <div class="info-row">
+    <div class="info-chip" id="chipInterval">
+      <div class="chip-label">Eincremen alle</div>
+      <div class="chip-val" id="intervalVal">90 min</div>
+    </div>
+    <div class="info-chip">
+      <div class="chip-label">Schutzfaktor</div>
+      <div class="chip-val" id="spfDisplay">SPF 30</div>
+    </div>
+    <div class="info-chip">
+      <div class="chip-label">Hauttyp</div>
+      <div class="chip-val" id="skinDisplay">II</div>
+    </div>
+  </div>
+
+  <!-- SPF Selector -->
+  <div class="card">
+    <div class="card-title">Sonnenschutzfaktor (SPF)</div>
+    <div class="segment" id="spfSegment">
+      <button class="seg-btn active" data-val="30">SPF 30</button>
+      <button class="seg-btn" data-val="40">SPF 40</button>
+      <button class="seg-btn" data-val="50">SPF 50</button>
+    </div>
+  </div>
+
+  <!-- Skin Type -->
+  <div class="card">
+    <div class="card-title">Hauttyp</div>
+    <div class="skin-grid">
+      <button class="skin-btn" data-skin="1">
+        <span class="skin-emoji">🧖</span>
+        <span class="skin-name">Typ I<br>Sehr hell</span>
+      </button>
+      <button class="skin-btn active" data-skin="2">
+        <span class="skin-emoji">🧑‍🦱</span>
+        <span class="skin-name">Typ II<br>Hell</span>
+      </button>
+      <button class="skin-btn" data-skin="3">
+        <span class="skin-emoji">🧔</span>
+        <span class="skin-name">Typ III<br>Mittel</span>
+      </button>
+      <button class="skin-btn" data-skin="4">
+        <span class="skin-emoji">👩‍🦳</span>
+        <span class="skin-name">Typ IV<br>Dunkleres Mittel</span>
+      </button>
+      <button class="skin-btn" data-skin="5">
+        <span class="skin-emoji">🧕</span>
+        <span class="skin-name">Typ V<br>Braun</span>
+      </button>
+      <button class="skin-btn" data-skin="6">
+        <span class="skin-emoji">👲</span>
+        <span class="skin-name">Typ VI<br>Dunkelbraun</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Timer -->
+  <div class="card timer-card">
+    <div class="card-title">Nächstes Eincremen</div>
+    <div class="timer-ring-wrap">
+      <div class="timer-ring">
+        <svg class="timer-svg" width="160" height="160" viewBox="0 0 160 160">
+          <circle class="ring-bg" cx="80" cy="80" r="70"/>
+          <circle class="ring-fill" id="ringFill" cx="80" cy="80" r="70"
+            stroke-dasharray="439.8"
+            stroke-dashoffset="0"
+            stroke="#ff9f0a"/>
+        </svg>
+        <div class="timer-inner">
+          <div class="timer-time" id="timerDisplay">--:--</div>
+          <div class="timer-sub" id="timerSub">bereit</div>
+        </div>
+      </div>
+      <div class="timer-info" id="timerInfo">Starte den Timer, wenn du dich eingecreamt hast.</div>
+    </div>
+  </div>
+
+  <!-- Buttons -->
+  <div class="btn-row">
+    <button class="btn btn-accent" id="startBtn" onclick="startTimer()">☀️ Jetzt eingecreamt</button>
+    <button class="btn btn-secondary" id="stopBtn" onclick="stopTimer()" style="display:none">⏹ Stop</button>
+  </div>
+
+</div>
+
+<!-- Alarm Banner -->
+<div class="alarm-banner" id="alarmBanner">
+  <div class="alarm-card">
+    <div class="alarm-icon">🧴</div>
+    <div class="alarm-title">Zeit zum Eincremen!</div>
+    <div class="alarm-sub" id="alarmSub">Trag jetzt deinen Sonnenschutz auf, um optimal geschützt zu bleiben.</div>
+    <div class="btn-row" style="margin-top:0">
+      <button class="btn btn-accent" onclick="snooze()">⏱ +15 min</button>
+      <button class="btn btn-primary" onclick="resetAndStart()">✅ Eingecreamt</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast -->
+<div class="toast" id="toast"></div>
+
+<script>
+  // State
+  let spf = 30, skin = 2, uv = 5;
+  let timerInterval = null, totalSeconds = 0, remainingSeconds = 0;
+  let notifGranted = false;
+
+  // Ask for notification permission early
+  if ('Notification' in window) {
+    Notification.requestPermission().then(p => notifGranted = p === 'granted');
+  }
+
+  // UV data
+  const uvColors = ['#34c759','#34c759','#a5d63f','#ffcc00','#ff9500','#ff9500','#ff6500','#ff3b30','#ff3b30','#c0392b','#8b0000'];
+  const uvLabels = ['','Minimal','Niedrig','Niedrig','Mittel','Mittel','Hoch','Hoch','Sehr hoch','Sehr hoch','Extrem','Extrem'];
+  const uvRisks  = ['','✅ Kein besonderer Schutz nötig','✅ Geringer Schutz','⚠️ Schutz empfohlen','⚠️ Schutz empfohlen','⚠️ Schutz nötig','🔴 Hoher Schutz nötig','🔴 Hoher Schutz nötig','🔴 Sehr hoher Schutz','🔴 Sehr hoher Schutz','🚨 Extremer Schutz!','🚨 Extremer Schutz!'];
+
+  // Skin type base minutes (at UV 1, SPF 30)
+  const skinBase = { 1:60, 2:80, 3:100, 4:120, 5:150, 6:180 };
+
+  function calcInterval() {
+    // Minutes = (SkinBase × (SPF/30)) / (UV × 0.2 + 0.5)   — capped 30–120min
+    let base = skinBase[skin];
+    let spfMult = spf / 30;
+    let uvDiv = uv * 0.22 + 0.4;
+    let mins = Math.round((base * spfMult) / uvDiv);
+    return Math.max(20, Math.min(120, mins));
+  }
+
+  function updateUV() {
+    uv = parseInt(document.getElementById('uvSlider').value);
+    const col = uvColors[Math.min(uv, uvColors.length-1)];
+    document.getElementById('uvNumber').textContent = uv;
+    document.getElementById('uvNumber').style.color = col;
+    document.getElementById('uvLabel').textContent = uvLabels[uv] || 'Extrem';
+    document.getElementById('uvRisk').textContent = uvRisks[uv] || '🚨 Extremer Schutz!';
+    document.getElementById('uvRisk').style.color = col;
+    document.getElementById('uvThumb').style.left = ((uv-1)/10*100) + '%';
+    refresh();
+  }
+
+  function refresh() {
+    const mins = calcInterval();
+    document.getElementById('intervalVal').textContent = mins + ' min';
+    document.getElementById('spfDisplay').textContent = 'SPF ' + spf;
+    document.getElementById('skinDisplay').textContent = 'Typ ' + ['','I','II','III','IV','V','VI'][skin];
+    if (!timerInterval) {
+      document.getElementById('timerDisplay').textContent = formatTime(mins * 60);
+    }
+  }
+
+  // Segment SPF
+  document.querySelectorAll('#spfSegment .seg-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('#spfSegment .seg-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      spf = parseInt(btn.dataset.val);
+      refresh();
+    });
+  });
+
+  // Skin buttons
+  document.querySelectorAll('.skin-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.skin-btn').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      skin = parseInt(btn.dataset.skin);
+      refresh();
+    });
+  });
+
+  // UV Slider
+  document.getElementById('uvSlider').addEventListener('input', updateUV);
+
+  // Timer
+  function formatTime(secs) {
+    const m = Math.floor(secs / 60).toString().padStart(2, '0');
+    const s = (secs % 60).toString().padStart(2, '0');
+    return m + ':' + s;
+  }
+
+  function startTimer() {
+    if (timerInterval) clearInterval(timerInterval);
+    totalSeconds = calcInterval() * 60;
+    remainingSeconds = totalSeconds;
+    document.getElementById('startBtn').style.display = 'none';
+    document.getElementById('stopBtn').style.display = 'flex';
+    document.getElementById('timerSub').textContent = 'verbleibend';
+    document.getElementById('timerInfo').textContent = 'Du bist geschützt! Wir erinnern dich rechtzeitig.';
+    tick();
+    timerInterval = setInterval(tick, 1000);
+    showToast('⏱ Timer gestartet – bleib geschützt!');
+  }
+
+  function tick() {
+    remainingSeconds--;
+    if (remainingSeconds <= 0) {
+      clearInterval(timerInterval);
+      timerInterval = null;
+      triggerAlarm();
+      return;
+    }
+    const ratio = remainingSeconds / totalSeconds;
+    const circumference = 439.8;
+    const offset = circumference * (1 - ratio);
+    const ringFill = document.getElementById('ringFill');
+    ringFill.style.strokeDashoffset = offset;
+
+    // Color ring by urgency
+    if (ratio > 0.5) ringFill.style.stroke = '#34c759';
+    else if (ratio > 0.25) ringFill.style.stroke = '#ff9f0a';
+    else ringFill.style.stroke = '#ff3b30';
+
+    document.getElementById('timerDisplay').textContent = formatTime(remainingSeconds);
+  }
+
+  function stopTimer() {
+    clearInterval(timerInterval);
+    timerInterval = null;
+    document.getElementById('startBtn').style.display = 'flex';
+    document.getElementById('stopBtn').style.display = 'none';
+    document.getElementById('timerDisplay').textContent = formatTime(calcInterval() * 60);
+    document.getElementById('timerSub').textContent = 'bereit';
+    document.getElementById('timerInfo').textContent = 'Starte den Timer, wenn du dich eingecreamt hast.';
+    document.getElementById('ringFill').style.strokeDashoffset = 0;
+    showToast('Timer gestoppt');
+  }
+
+  function triggerAlarm() {
+    document.getElementById('alarmBanner').classList.add('show');
+    document.getElementById('alarmSub').textContent =
+      `SPF ${spf} · Hauttyp ${['','I','II','III','IV','V','VI'][skin]} · UV-Index ${uv} — Trage jetzt deinen Sonnenschutz auf!`;
+    document.getElementById('startBtn').style.display = 'flex';
+    document.getElementById('stopBtn').style.display = 'none';
+    document.getElementById('timerDisplay').textContent = '00:00';
+    document.getElementById('ringFill').style.strokeDashoffset = 439.8;
+
+    // Browser notification
+    if (notifGranted) {
+      new Notification('☀️ SunGuard – Zeit zum Eincremen!', {
+        body: `Trage jetzt SPF ${spf} auf. UV-Index: ${uv}`,
+        icon: 'https://em-content.zobj.net/source/apple/354/sun_2600-fe0f.png'
+      });
+    }
+
+    // Vibrate
+    if ('vibrate' in navigator) navigator.vibrate([300, 100, 300, 100, 300]);
+  }
+
+  function snooze() {
+    document.getElementById('alarmBanner').classList.remove('show');
+    // 15 min snooze
+    totalSeconds = 15 * 60;
+    remainingSeconds = totalSeconds;
+    document.getElementById('startBtn').style.display = 'none';
+    document.getElementById('stopBtn').style.display = 'flex';
+    document.getElementById('timerSub').textContent = 'verbleibend';
+    document.getElementById('timerInfo').textContent = 'Snooze aktiv – 15 Minuten.';
+    timerInterval = setInterval(tick, 1000);
+    showToast('⏱ Snooze: +15 Minuten');
+  }
+
+  function resetAndStart() {
+    document.getElementById('alarmBanner').classList.remove('show');
+    startTimer();
+  }
+
+  function showToast(msg) {
+    const t = document.getElementById('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    setTimeout(() => t.classList.remove('show'), 2800);
+  }
+
+  // Init
+  updateUV();
+  refresh();
+</script>
+</body>
+</html>
